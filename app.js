@@ -66,6 +66,8 @@
     showGrid: true,
     showAxes: true,
     showPoints: false,
+    showDxPlot: false,
+    showIntPlot: false,
 
     // Background Image
     bgImage: null,
@@ -224,6 +226,16 @@
     document.getElementById('toggle-points').addEventListener('click', function () {
       this.classList.toggle('active');
       S.showPoints = this.classList.contains('active');
+      render();
+    });
+    document.getElementById('toggle-plot-dx').addEventListener('click', function () {
+      this.classList.toggle('active');
+      S.showDxPlot = this.classList.contains('active');
+      render();
+    });
+    document.getElementById('toggle-plot-int').addEventListener('click', function () {
+      this.classList.toggle('active');
+      S.showIntPlot = this.classList.contains('active');
       render();
     });
 
@@ -984,12 +996,32 @@
     const steps = Math.max(600, Math.round(w * 2));
     const dx = (mathRight - mathLeft) / steps;
 
+    // Optional integral plot (Green)
+    if (S.showIntPlot) {
+      ctx.strokeStyle = COLORS.green;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      drawPolyPath(getModeCoeffsFor(coefficients, 'int'), mathLeft, dx, steps, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Optional derivative plot (Orange)
+    if (S.showDxPlot) {
+      ctx.strokeStyle = COLORS.orange;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 4]);
+      drawPolyPath(getModeCoeffsFor(coefficients, 'dx'), mathLeft, dx, steps, h);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     // Glow / thick background pass (Desmos-style thick curve)
     ctx.strokeStyle = COLORS.red + '20';
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    drawPolyPath(mathLeft, dx, steps, h);
+    drawPolyPath(coefficients, mathLeft, dx, steps, h);
     ctx.stroke();
 
     // Main curve — Desmos red
@@ -997,18 +1029,18 @@
     ctx.lineWidth = 2.8;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    drawPolyPath(mathLeft, dx, steps, h);
+    drawPolyPath(coefficients, mathLeft, dx, steps, h);
     ctx.stroke();
   }
 
-  function drawPolyPath(startX, dx, steps, h) {
+  function drawPolyPath(coeffs, startX, dx, steps, h) {
     ctx.beginPath();
     let started = false;
     const maxPy = h + 500;
     const minPy = -500;
     for (let i = 0; i <= steps; i++) {
       const mx = startX + i * dx;
-      const my = evalPoly(S.coefficients, mx);
+      const my = evalPoly(coeffs, mx);
       const pp = math2px(mx, my);
 
       if (pp.y < minPy || pp.y > maxPy || !isFinite(pp.y)) {
