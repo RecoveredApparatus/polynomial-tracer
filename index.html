@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolyTrace — Scientific Curve Fitting</title>
+  <meta name="description" content="Scientific polynomial curve fitting tool. Draw, place points, and get polynomial equations instantly." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- Top Bar -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-left">
+        <div class="logo">
+          <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+            <path d="M2 22C6 8 12 4 14 14C16 24 22 6 26 2" stroke="url(#lg)" stroke-width="2.5" stroke-linecap="round"/>
+            <defs><linearGradient id="lg" x1="2" y1="22" x2="26" y2="2"><stop stop-color="#2d70b3"/><stop offset="1" stop-color="#c74440"/></linearGradient></defs>
+          </svg>
+        </div>
+        <span class="topbar-title">PolyTrace</span>
+        <span class="topbar-sep">|</span>
+        <span class="topbar-subtitle">Scientific Curve Fitting</span>
+      </div>
+      <div class="topbar-center">
+        <div class="coord-readout" id="coord-readout">
+          <span class="coord-label">x:</span><span class="coord-val" id="readout-x">0.00</span>
+          <span class="coord-label">y:</span><span class="coord-val" id="readout-y">0.00</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="point-badge" id="point-badge">
+          <span class="badge-dot"></span>
+          <span id="point-count">0</span> pts
+        </div>
+        <span class="zoom-display" id="zoom-display">×1.0</span>
+      </div>
+    </header>
+
+    <!-- Main Layout -->
+    <div class="workspace">
+
+      <!-- Left Toolbar -->
+      <aside class="toolbar" id="toolbar">
+        <div class="tool-section">
+          <div class="tool-section-label">Tools</div>
+          <button class="tool-btn active" data-tool="freehand" id="tool-freehand" title="Freehand Draw (F)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3-6 6-12 9-6s6 6 9 0"/></svg>
+            <span>Draw</span>
+          </button>
+          <button class="tool-btn" data-tool="line" id="tool-line" title="Straight Line (L)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="4"/></svg>
+            <span>Line</span>
+          </button>
+          <button class="tool-btn" data-tool="point" id="tool-point" title="Place Point (P)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><line x1="12" y1="5" x2="12" y2="2" stroke-linecap="round"/><line x1="12" y1="22" x2="12" y2="19" stroke-linecap="round"/><line x1="5" y1="12" x2="2" y2="12" stroke-linecap="round"/><line x1="22" y1="12" x2="19" y2="12" stroke-linecap="round"/></svg>
+            <span>Point</span>
+          </button>
+          <button class="tool-btn" data-tool="move" id="tool-move" title="Move / Drag Points (M)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 3-3 3"/><path d="M12 2v8"/><path d="M12 22l3-3-3-3"/><path d="M12 22v-8"/><path d="M2 12l3 3-3 3"/><path d="M2 12h8"/><path d="M22 12l-3 3 3 3"/><path d="M22 12h-8"/></svg>
+            <span>Move</span>
+          </button>
+          <button class="tool-btn" data-tool="eraser" id="tool-eraser" title="Erase Points (E)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H7L3 16l9-9 8 8-4 4z"/><path d="M18 13l-8-8"/></svg>
+            <span>Eraser</span>
+          </button>
+          <button class="tool-btn" data-tool="pan" id="tool-pan" title="Pan / Navigate (H)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 00-4 0v5"/><path d="M14 10V4a2 2 0 00-4 0v6"/><path d="M10 10.5V7a2 2 0 00-4 0v9a7 7 0 0014 0v-4a2 2 0 00-4 0v1"/></svg>
+            <span>Pan</span>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="tool-section">
+          <div class="tool-section-label">View</div>
+          <button class="tool-btn small active" id="toggle-grid" title="Toggle Grid (G)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8h18M3 16h18M8 3v18M16 3v18"/></svg>
+            <span>Grid</span>
+          </button>
+          <button class="tool-btn small active" id="toggle-axes" title="Toggle Axes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="21" x2="3" y2="3"/><line x1="3" y1="21" x2="21" y2="21"/><polyline points="6,6 3,3 0,6" transform="translate(3,0)"/><polyline points="18,18 21,21 18,24" transform="translate(0,-3)"/></svg>
+            <span>Axes</span>
+          </button>
+          <button class="tool-btn small" id="toggle-points" title="Show/Hide Points">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="18" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="14" cy="16" r="2"/></svg>
+            <span>Points</span>
+          </button>
+        </div>
+
+        <div class="toolbar-divider"></div>
+
+        <div class="tool-section">
+          <div class="tool-section-label">Actions</div>
+          <button class="tool-btn small action" id="btn-undo" title="Undo (Ctrl+Z)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l4-4-4-4"/><path d="M7 6h7a5 5 0 010 10H7"/></svg>
+            <span>Undo</span>
+          </button>
+          <button class="tool-btn small action danger" id="btn-clear" title="Clear All">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            <span>Clear</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Canvas -->
+      <section class="canvas-area" id="canvas-area">
+        <div class="canvas-container" id="canvas-container">
+          <canvas id="main-canvas"></canvas>
+          <!-- Overlay hint shown when empty -->
+          <div class="canvas-hint" id="canvas-hint">
+            <div class="hint-icon">
+              <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><path d="M6 30C10 12 16 6 20 18C24 30 32 8 36 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="3 4" opacity="0.4"/></svg>
+            </div>
+            <p>Select a tool and start drawing</p>
+            <span>Place points, draw lines, or sketch freehand curves</span>
+          </div>
+          <!-- Tool preview guides rendered on canvas -->
+        </div>
+
+        <!-- Bottom status bar -->
+        <div class="statusbar" id="statusbar">
+          <div class="status-left">
+            <span class="status-tool" id="status-tool">Freehand</span>
+            <span class="status-sep">•</span>
+            <span class="status-hint" id="status-hint">Click and drag to draw</span>
+          </div>
+          <div class="status-right">
+            <span class="status-zoom" id="status-zoom">1 unit = 40px</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel -->
+      <aside class="panel" id="panel">
+        <!-- Degree Control -->
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h3>Polynomial Degree</h3>
+            <button class="auto-btn" id="btn-auto-degree" title="Auto-detect best degree">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/><path d="M12 6v6l4 2"/></svg>
+              Auto
+            </button>
+          </div>
+          <div class="degree-grid" id="degree-grid">
+            <button class="deg-btn" data-deg="1">1<small>linear</small></button>
+            <button class="deg-btn" data-deg="2">2<small>quadratic</small></button>
+            <button class="deg-btn active" data-deg="3">3<small>cubic</small></button>
+            <button class="deg-btn" data-deg="4">4<small>quartic</small></button>
+            <button class="deg-btn" data-deg="5">5<small>quintic</small></button>
+            <button class="deg-btn" data-deg="6">6<small>sextic</small></button>
+            <button class="deg-btn" data-deg="7">7<small>septic</small></button>
+            <button class="deg-btn" data-deg="8">8<small>octic</small></button>
+            <button class="deg-btn" data-deg="9">9<small>nonic</small></button>
+          </div>
+          <div class="auto-status hidden" id="auto-status">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span id="auto-status-text">Auto: degree 3 (best fit)</span>
+          </div>
+        </div>
+
+        <!-- Equation -->
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h3>Equation</h3>
+            <div class="eq-actions">
+              <button class="icon-btn" id="btn-copy" title="Copy equation">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg>
+              </button>
+              <button class="icon-btn" id="btn-copy-latex" title="Copy as LaTeX">
+                <span style="font-size:11px;font-weight:600;font-style:italic;">Tx</span>
+              </button>
+            </div>
+          </div>
+          <div class="equation-box" id="equation-box">
+            <span class="eq-placeholder">No data yet</span>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h3>Fit Statistics</h3>
+          </div>
+          <div class="stats-grid">
+            <div class="stat">
+              <span class="stat-label">R² Score</span>
+              <span class="stat-value" id="stat-r2">—</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Degree</span>
+              <span class="stat-value" id="stat-degree">3</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Points</span>
+              <span class="stat-value" id="stat-points">0</span>
+            </div>
+            <div class="stat">
+              <span class="stat-label">Residual</span>
+              <span class="stat-value" id="stat-residual">—</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coefficients -->
+        <div class="panel-card coeff-card">
+          <div class="panel-card-header">
+            <h3>Coefficients</h3>
+          </div>
+          <div class="coeff-list" id="coeff-list">
+            <div class="coeff-empty">No data yet</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <span class="toast-icon">✓</span>
+    <span class="toast-msg" id="toast-msg">Copied!</span>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
