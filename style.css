@@ -505,7 +505,21 @@ body {
 
 .eq-placeholder { color: var(--text-3); font-family: var(--font); font-style: italic; font-size: 0.8rem; font-weight: 400; }
 
-.eq-actions { display: flex; gap: 4px; }
+.eq-actions { display: flex; align-items: center; gap: 4px; }
+
+.eq-mode-btn {
+  opacity: 0.6;
+  transition: all var(--transition);
+}
+.eq-mode-btn:hover {
+  opacity: 1;
+  background: var(--bg-hover);
+}
+.eq-mode-btn.active {
+  opacity: 1;
+  color: var(--desmos-blue);
+  background: rgba(45, 112, 179, 0.1);
+}
 
 .icon-btn {
   display: flex;
@@ -649,6 +663,7 @@ body {
 .canvas-container.tool-move { cursor: grab; }
 .canvas-container.tool-move.dragging { cursor: grabbing; }
 .canvas-container.tool-eraser { cursor: pointer; }
+.canvas-container.tool-smooth { cursor: crosshair; }
 .canvas-container.tool-pan { cursor: grab; }
 .canvas-container.tool-pan.dragging { cursor: grabbing; }
 .canvas-container.panning { cursor: grabbing !important; }

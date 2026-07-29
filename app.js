@@ -67,6 +67,12 @@
     showAxes: true,
     showPoints: false,
 
+    // Background Image
+    bgImage: null,
+
+    // Equation mode ('fx', 'dx', 'int')
+    eqMode: 'fx',
+
     // Fit result
     coefficients: null,
 
@@ -85,6 +91,7 @@
 
   const toolHints = {
     freehand: 'Click & drag to draw · Scroll to zoom',
+    smooth: 'Click & drag to draw a perfectly smoothed curve',
     line: 'Click start, then click end · Scroll to zoom',
     point: 'Click to place a point · Scroll to zoom',
     move: 'Drag any point to reposition it',
@@ -226,6 +233,27 @@
     document.getElementById('btn-copy').addEventListener('click', copyEquation);
     document.getElementById('btn-copy-latex').addEventListener('click', copyLatex);
 
+    // Image Import
+    document.getElementById('btn-import-img').addEventListener('click', () => {
+      document.getElementById('file-import-img').click();
+    });
+    document.getElementById('file-import-img').addEventListener('change', handleImageImport);
+    document.getElementById('btn-clear-img').addEventListener('click', () => {
+      S.bgImage = null;
+      document.getElementById('btn-clear-img').style.display = 'none';
+      render();
+    });
+
+    // Equation Modes
+    ['fx', 'dx', 'int'].forEach(mode => {
+      document.getElementById(`btn-eq-${mode}`).addEventListener('click', () => {
+        S.eqMode = mode;
+        document.querySelectorAll('.eq-mode-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(`btn-eq-${mode}`).classList.add('active');
+        if (S.coefficients) displayEquation(S.coefficients);
+      });
+    });
+
     // ─── Canvas pointer events ──────────────
     container.addEventListener('mousedown', onDown);
     container.addEventListener('mousemove', onMove);
@@ -255,6 +283,7 @@
       container.classList.add('panning');
     }
     else if (key === 'f') setTool('freehand');
+    else if (key === 's') setTool('smooth');
     else if (key === 'l') setTool('line');
     else if (key === 'p') setTool('point');
     else if (key === 'm') setTool('move');
@@ -452,6 +481,24 @@
     };
   }
 
+  // ─── Image Import ────────────────────────
+  function handleImageImport(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        S.bgImage = img;
+        document.getElementById('btn-clear-img').style.display = 'flex';
+        render();
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    e.target.value = ''; // Reset
+  }
+
   // ─── Tool Management ──────────────────────
   function setTool(tool) {
     S.tool = tool;
@@ -484,7 +531,7 @@
   function handleDown(px, py) {
     const mp = px2math(px, py);
 
-    if (S.tool === 'freehand') {
+    if (S.tool === 'freehand' || S.tool === 'smooth') {
       S.isDrawing = true;
       S.currentStroke = [mp];
       hint.classList.add('hidden');
@@ -535,7 +582,7 @@
     readoutX.textContent = mp.x.toFixed(2);
     readoutY.textContent = mp.y.toFixed(2);
 
-    if (S.tool === 'freehand' && S.isDrawing) {
+    if ((S.tool === 'freehand' || S.tool === 'smooth') && S.isDrawing) {
       const last = S.currentStroke[S.currentStroke.length - 1];
       const dx = mp.x - last.x, dy = mp.y - last.y;
       if (dx * dx + dy * dy > 0.002) {
@@ -568,10 +615,11 @@
   }
 
   function handleUp() {
-    if (S.tool === 'freehand' && S.isDrawing) {
+    if ((S.tool === 'freehand' || S.tool === 'smooth') && S.isDrawing) {
       if (S.currentStroke.length > 2) {
         saveHistory();
-        const smoothed = smoothStroke(S.currentStroke);
+        const iterations = S.tool === 'smooth' ? 10 : 3;
+        const smoothed = smoothStroke(S.currentStroke, iterations);
         const sampled = subsampleByDistance(smoothed, 0.3);
         sampled.forEach(p => addPoint(p.x, p.y));
         refit();
@@ -697,11 +745,31 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, w, h);
 
+    if (S.bgImage) drawBackgroundImage(w, h);
     if (S.showGrid) drawGrid(w, h);
     if (S.showAxes) drawAxes(w, h);
     drawDataPoints();
     if (S.coefficients) drawFittedCurve(w, h);
     drawCurrentOperation();
+  }
+
+  function drawBackgroundImage(w, h) {
+    if (!S.bgImage) return;
+    
+    // Draw the image centered at the origin (math 0,0) scaled to math units.
+    // Let's assume the image spans from -5 to +5 math units horizontally by default.
+    const imgAspect = S.bgImage.width / S.bgImage.height;
+    const mathWidth = 10;
+    const mathHeight = mathWidth / imgAspect;
+
+    const topLeft = math2px(-mathWidth/2, mathHeight/2);
+    const pxWidth = mathWidth * S.scale;
+    const pxHeight = mathHeight * S.scale;
+
+    ctx.save();
+    ctx.globalAlpha = 0.5; // Slightly transparent so grid/axes are visible
+    ctx.drawImage(S.bgImage, topLeft.x, topLeft.y, pxWidth, pxHeight);
+    ctx.restore();
   }
 
   function drawGrid(w, h) {
@@ -1145,8 +1213,31 @@
     return String(n).split('').map(d => m[d] || d).join('');
   }
 
+  // Apply calculus transformations based on mode
+  function getModeCoeffs(coeffs) {
+    if (S.eqMode === 'fx') return coeffs;
+    if (S.eqMode === 'dx') {
+      const dx = [];
+      // Derivative of a_i x^i is (i * a_i) x^(i-1)
+      for (let i = 1; i < coeffs.length; i++) {
+        dx[i - 1] = coeffs[i] * i;
+      }
+      return dx.length ? dx : [0];
+    }
+    if (S.eqMode === 'int') {
+      const int = [0]; // + C (we assume 0 for C display)
+      // Integral of a_i x^i is (a_i / (i+1)) x^(i+1)
+      for (let i = 0; i < coeffs.length; i++) {
+        int[i + 1] = coeffs[i] / (i + 1);
+      }
+      return int;
+    }
+    return coeffs;
+  }
+
   // Build clean equation string: y = 0.52x³ + 1.2x² − 3.1x + 0.8
-  function buildEquationString(coeffs, useCaret) {
+  function buildEquationString(baseCoeffs, useCaret) {
+    const coeffs = getModeCoeffs(baseCoeffs);
     let parts = [];
     for (let i = coeffs.length - 1; i >= 0; i--) {
       const c = coeffs[i];
@@ -1157,9 +1248,13 @@
 
       let term = '';
       if (i === 0) {
-        term = num;
+        // Only show C for integral, skip numeric 0
+        if (S.eqMode === 'int') {
+          term = 'C';
+        } else {
+          term = num;
+        }
       } else {
-        // Omit coefficient of 1 (show just "x" not "1x")
         const prefix = num === '1' ? '' : num;
         if (i === 1) {
           term = prefix + 'x';
@@ -1167,12 +1262,12 @@
           term = prefix + 'x' + (useCaret ? '^' + i : supStr(i));
         }
       }
-      parts.push({ term, positive });
+      parts.push({ term, positive: (S.eqMode === 'int' && i === 0) ? true : positive });
     }
 
     if (parts.length === 0) return 'y = 0';
 
-    let eq = 'y = ';
+    let eq = S.eqMode === 'fx' ? 'f(x) = ' : S.eqMode === 'dx' ? "f'(x) = " : '∫f(x)dx = ';
     parts.forEach((p, idx) => {
       if (idx === 0) {
         eq += (p.positive ? '' : '−') + p.term;
@@ -1207,20 +1302,23 @@
 
   function copyLatex() {
     if (!S.coefficients) { showToast('Draw something first!'); return; }
-    const c = S.coefficients;
+    const c = getModeCoeffs(S.coefficients);
     let parts = [];
     for (let i = c.length - 1; i >= 0; i--) {
       if (Math.abs(c[i]) < 1e-10) continue;
       const positive = c[i] >= 0;
       const num = smartNum(Math.abs(c[i]));
       let term;
-      if (i === 0) term = num;
+      if (i === 0) {
+        if (S.eqMode === 'int') term = 'C';
+        else term = num;
+      }
       else if (i === 1) term = (num === '1' ? '' : num) + 'x';
       else term = (num === '1' ? '' : num) + 'x^{' + i + '}';
-      parts.push({ term, positive });
+      parts.push({ term, positive: (S.eqMode === 'int' && i === 0) ? true : positive });
     }
     if (!parts.length) { showToast('Draw something first!'); return; }
-    let eq = 'y = ';
+    let eq = S.eqMode === 'fx' ? 'f(x) = ' : S.eqMode === 'dx' ? "f'(x) = " : '\\int f(x)dx = ';
     parts.forEach((p, idx) => {
       if (idx === 0) eq += (p.positive ? '' : '-') + p.term;
       else eq += (p.positive ? ' + ' : ' - ') + p.term;

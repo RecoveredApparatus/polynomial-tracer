@@ -60,6 +60,10 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><line x1="12" y1="5" x2="12" y2="2" stroke-linecap="round"/><line x1="12" y1="22" x2="12" y2="19" stroke-linecap="round"/><line x1="5" y1="12" x2="2" y2="12" stroke-linecap="round"/><line x1="22" y1="12" x2="19" y2="12" stroke-linecap="round"/></svg>
             <span>Point</span>
           </button>
+          <button class="tool-btn" data-tool="smooth" id="tool-smooth" title="Smooth Curve (S)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20Q12 4 20 4"/><path d="M4 20A16 16 0 0020 4" stroke-dasharray="2 4" opacity="0.5"/></svg>
+            <span>Smooth</span>
+          </button>
           <button class="tool-btn" data-tool="move" id="tool-move" title="Move / Drag Points (M)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3 3-3 3"/><path d="M12 2v8"/><path d="M12 22l3-3-3-3"/><path d="M12 22v-8"/><path d="M2 12l3 3-3 3"/><path d="M2 12h8"/><path d="M22 12l-3 3 3 3"/><path d="M22 12h-8"/></svg>
             <span>Move</span>
@@ -100,9 +104,18 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l4-4-4-4"/><path d="M7 6h7a5 5 0 010 10H7"/></svg>
             <span>Undo</span>
           </button>
-          <button class="tool-btn small action danger" id="btn-clear" title="Clear All">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-            <span>Clear</span>
+          <button class="tool-btn small action" id="btn-import-img" title="Import Image (JPG, SVG, PNG)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            <span>Import Image</span>
+          </button>
+          <input type="file" id="file-import-img" accept="image/png, image/jpeg, image/svg+xml" style="display: none;">
+          <button class="tool-btn small action danger" id="btn-clear" title="Clear all points">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+            <span>Clear All</span>
+          </button>
+          <button class="tool-btn small action danger" id="btn-clear-img" title="Clear Image" style="display: none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            <span>Remove Img</span>
           </button>
         </div>
       </aside>
@@ -168,6 +181,16 @@
           <div class="panel-card-header">
             <h3>Equation</h3>
             <div class="eq-actions">
+              <button class="icon-btn eq-mode-btn active" id="btn-eq-fx" title="View f(x) (Original Polynomial)">
+                <span style="font-size:12px;font-weight:700;font-family:var(--font-mono);">f(x)</span>
+              </button>
+              <button class="icon-btn eq-mode-btn" id="btn-eq-dx" title="View Derivative f'(x)">
+                <span style="font-size:12px;font-weight:700;font-family:var(--font-mono);">d/dx</span>
+              </button>
+              <button class="icon-btn eq-mode-btn" id="btn-eq-int" title="View Integral ∫f(x)dx">
+                <span style="font-size:13px;font-weight:700;font-family:var(--font-mono);">∫</span>
+              </button>
+              <div style="width:1px;height:14px;background:var(--border);margin:0 4px;"></div>
               <button class="icon-btn" id="btn-copy" title="Copy equation">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/></svg>
               </button>
