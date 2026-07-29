@@ -229,6 +229,30 @@
           </div>
         </div>
 
+        <!-- Evaluate & Roots -->
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h3>Analysis</h3>
+          </div>
+          <div class="analysis-section">
+            <div class="eval-row">
+              <span class="eval-label">Evaluate at x =</span>
+              <input type="number" class="eval-input" id="eval-x" value="0" step="any">
+            </div>
+            <div class="eval-results">
+              <div class="eval-res"><span class="eval-res-lbl">f(x)</span><span class="eval-res-val" id="eval-fx">—</span></div>
+              <div class="eval-res"><span class="eval-res-lbl">f'(x)</span><span class="eval-res-val" id="eval-dx">—</span></div>
+              <div class="eval-res"><span class="eval-res-lbl">∫f(x)dx</span><span class="eval-res-val" id="eval-int">—</span></div>
+            </div>
+          </div>
+          <div class="analysis-section" style="border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px;">
+            <div class="roots-header">Real Roots (f(x) = 0)</div>
+            <div class="roots-list" id="roots-list">
+              <span class="eq-placeholder">No roots detected</span>
+            </div>
+          </div>
+        </div>
+
         <!-- Coefficients -->
         <div class="panel-card coeff-card">
           <div class="panel-card-header">

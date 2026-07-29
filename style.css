@@ -575,8 +575,23 @@ body {
 .stat-value.good { color: var(--desmos-green); }
 .stat-value.ok { color: var(--desmos-orange); }
 .stat-value.bad { color: var(--desmos-red); }
+.stat-value.stat.span-2 { grid-column: span 2; }
 
-/* Coefficients */
+/* Analysis Panel */
+.analysis-section { display: flex; flex-direction: column; gap: 8px; }
+.eval-row { display: flex; align-items: center; justify-content: space-between; }
+.eval-label { font-size: 0.8rem; font-weight: 500; color: var(--text-2); }
+.eval-input { width: 80px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 4px; font-family: var(--font-mono); font-size: 0.85rem; outline: none; transition: border-color var(--transition); }
+.eval-input:focus { border-color: var(--desmos-blue); }
+.eval-results { display: flex; flex-direction: column; gap: 4px; background: var(--bg-hover); padding: 8px; border-radius: 6px; }
+.eval-res { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: 0.85rem; }
+.eval-res-lbl { color: var(--text-2); font-weight: 600; font-size: 0.75rem; width: 40px; }
+.eval-res-val { color: var(--text-1); font-weight: 500; }
+.roots-header { font-size: 0.8rem; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+.roots-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.root-tag { background: rgba(45, 112, 179, 0.1); color: var(--desmos-blue); padding: 2px 8px; border-radius: 12px; font-family: var(--font-mono); font-size: 0.75rem; font-weight: 600; }
+
+/* Coefficients List */
 .coeff-card { flex: 1; min-height: 0; }
 
 .coeff-list {

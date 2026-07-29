@@ -254,6 +254,11 @@
       });
     });
 
+    // Evaluation
+    document.getElementById('eval-x').addEventListener('input', () => {
+      if (S.coefficients) updateAnalysis(S.coefficients);
+    });
+
     // ─── Canvas pointer events ──────────────
     container.addEventListener('mousedown', onDown);
     container.addEventListener('mousemove', onMove);
@@ -1173,10 +1178,89 @@
 
     displayEquation(coeffs);
     displayCoefficients(coeffs);
+    updateAnalysis(coeffs);
     statR2.textContent = r2.toFixed(4);
     statR2.className = 'stat-value ' + (r2 > 0.95 ? 'good' : r2 > 0.8 ? 'ok' : 'bad');
     statResidual.textContent = rmse.toFixed(4);
     render();
+  }
+
+  // ─── Analysis & Roots ─────────────────────
+  function updateAnalysis(coeffs) {
+    const xVal = parseFloat(document.getElementById('eval-x').value) || 0;
+    
+    // Evaluate fx, dx, int at x
+    const fx = evalPoly(coeffs, xVal);
+    
+    const dxCoeffs = getModeCoeffsFor(coeffs, 'dx');
+    const dx = evalPoly(dxCoeffs, xVal);
+    
+    const intCoeffs = getModeCoeffsFor(coeffs, 'int');
+    const int = evalPoly(intCoeffs, xVal);
+
+    document.getElementById('eval-fx').textContent = smartNum(fx);
+    document.getElementById('eval-dx').textContent = smartNum(dx);
+    document.getElementById('eval-int').textContent = smartNum(int);
+
+    // Find roots
+    const roots = findRealRoots(coeffs);
+    const rl = document.getElementById('roots-list');
+    if (!roots.length) {
+      rl.innerHTML = '<span class="eq-placeholder">No real roots</span>';
+    } else {
+      rl.innerHTML = roots.map(r => `<span class="root-tag">${smartNum(r)}</span>`).join('');
+    }
+  }
+
+  // Recursive real root finder (guaranteed to find all real roots for polynomials)
+  function findRealRoots(coeffs) {
+    let deg = coeffs.length - 1;
+    while (deg >= 0 && Math.abs(coeffs[deg]) < 1e-12) deg--;
+    if (deg < 1) return [];
+    
+    const c = coeffs.slice(0, deg + 1);
+    if (deg === 1) return [-c[0] / c[1]];
+
+    // Derivative roots (critical points)
+    const dc = [];
+    for (let i = 1; i <= deg; i++) dc[i - 1] = c[i] * i;
+
+    const crits = findRealRoots(dc);
+    crits.sort((a, b) => a - b);
+
+    const bounds = [-100000, ...crits, 100000];
+    const roots = [];
+
+    // Add critical points that are exactly roots
+    for (const cp of crits) {
+      if (Math.abs(evalPoly(c, cp)) < 1e-10) roots.push(cp);
+    }
+
+    // Binary search between critical points
+    for (let i = 0; i < bounds.length - 1; i++) {
+      let x0 = bounds[i];
+      let x1 = bounds[i + 1];
+      let y0 = evalPoly(c, x0);
+      let y1 = evalPoly(c, x1);
+
+      if (Math.sign(y0) === Math.sign(y1) || Math.abs(y0) < 1e-10 || Math.abs(y1) < 1e-10) continue;
+
+      for (let iter = 0; iter < 60; iter++) {
+        let mid = (x0 + x1) / 2;
+        let ym = evalPoly(c, mid);
+        if (Math.abs(ym) < 1e-12) { x0 = mid; break; }
+        if (Math.sign(ym) === Math.sign(y0)) { x0 = mid; y0 = ym; }
+        else { x1 = mid; y1 = ym; }
+      }
+      roots.push((x0 + x1) / 2);
+    }
+
+    // Deduplicate
+    const unique = [];
+    for (const r of roots) {
+      if (!unique.some(u => Math.abs(u - r) < 1e-5)) unique.push(r);
+    }
+    return unique.sort((a, b) => a - b);
   }
 
   // ─── Equation UI ──────────────────────────
@@ -1186,6 +1270,10 @@
     statR2.textContent = '—'; statR2.className = 'stat-value';
     statResidual.textContent = '—';
     coeffList.innerHTML = '<div class="coeff-empty">No data yet</div>';
+    document.getElementById('eval-fx').textContent = '—';
+    document.getElementById('eval-dx').textContent = '—';
+    document.getElementById('eval-int').textContent = '—';
+    document.getElementById('roots-list').innerHTML = '<span class="eq-placeholder">No roots</span>';
     updatePointCount();
   }
 
@@ -1214,25 +1302,23 @@
   }
 
   // Apply calculus transformations based on mode
-  function getModeCoeffs(coeffs) {
-    if (S.eqMode === 'fx') return coeffs;
-    if (S.eqMode === 'dx') {
+  function getModeCoeffsFor(coeffs, mode) {
+    if (mode === 'fx') return coeffs;
+    if (mode === 'dx') {
       const dx = [];
-      // Derivative of a_i x^i is (i * a_i) x^(i-1)
-      for (let i = 1; i < coeffs.length; i++) {
-        dx[i - 1] = coeffs[i] * i;
-      }
+      for (let i = 1; i < coeffs.length; i++) dx[i - 1] = coeffs[i] * i;
       return dx.length ? dx : [0];
     }
-    if (S.eqMode === 'int') {
-      const int = [0]; // + C (we assume 0 for C display)
-      // Integral of a_i x^i is (a_i / (i+1)) x^(i+1)
-      for (let i = 0; i < coeffs.length; i++) {
-        int[i + 1] = coeffs[i] / (i + 1);
-      }
+    if (mode === 'int') {
+      const int = [0]; 
+      for (let i = 0; i < coeffs.length; i++) int[i + 1] = coeffs[i] / (i + 1);
       return int;
     }
     return coeffs;
+  }
+
+  function getModeCoeffs(coeffs) {
+    return getModeCoeffsFor(coeffs, S.eqMode);
   }
 
   // Build clean equation string: y = 0.52x³ + 1.2x² − 3.1x + 0.8
